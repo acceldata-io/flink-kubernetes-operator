@@ -17,6 +17,9 @@
 ################################################################################
 # Build
 ARG JAVA_VERSION=17
+# Runtime base image. The Acceldata pipeline passes the Release Hub
+# amazoncorretto-17-ubuntu-24 image; the default keeps the upstream base.
+ARG SRC_CONTAINER_IMAGE=eclipse-temurin:${JAVA_VERSION}-jre-jammy
 FROM maven:3.8.8-eclipse-temurin-${JAVA_VERSION} AS build
 ARG SKIP_TESTS=true
 ARG HTTP_CLIENT=okhttp
@@ -35,7 +38,9 @@ RUN cd /app/tools/license; mkdir jars; cd jars; \
     cd ../ && ./collect_license_files.sh ./jars ./licenses-output
 
 # stage
-FROM eclipse-temurin:${JAVA_VERSION}-jre-jammy
+FROM ${SRC_CONTAINER_IMAGE}
+# eclipse-temurin sets a UTF-8 locale; other bases (e.g. Corretto) may not.
+ENV LANG=C.UTF-8
 ENV FLINK_HOME=/opt/flink
 ENV FLINK_PLUGINS_DIR=$FLINK_HOME/plugins
 ENV OPERATOR_VERSION=1.16-SNAPSHOT
